@@ -48,6 +48,7 @@ th{background:#1b1710;color:#f0d27a;text-align:left;padding:7px}td{padding:7px;b
 .sig{display:flex;justify-content:space-between;gap:20px;margin-top:30px;font-size:12px}.sig span{border-top:1px solid #1b1710;padding-top:4px;width:44%;text-align:center}
 .pf{background:#000;color:#f0d27a;text-align:center;padding:9px;font-size:13px}
 .hint{color:var(--mut);font-size:12px}
+a.wb{display:inline-block;border:1px solid var(--gold);color:var(--gold2);border-radius:8px;padding:10px 14px;font-weight:700;text-decoration:none}
 @media print{body{background:#fff}header,.tabs,.np{display:none!important}.wrap{padding:0}.paper{box-shadow:none;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 <link rel="manifest" href="manifest.json">
@@ -68,7 +69,7 @@ const $=s=>document.querySelector(s),LOGO=$('header img').src,K='ebsys1';
 const uid=()=>Math.random().toString(36).slice(2,9),fmt=n=>Math.round(n||0).toLocaleString('en-US');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
-let D={cust:[],quote:[],inv:[],proj:[],exp:[]},S={tab:'dash',doc:null,q:'',m:''};
+let D={cust:[],quote:[],inv:[],proj:[],exp:[],lib:[]},S={tab:'dash',doc:null,q:'',m:'',lt:'all',lq:'',la:false};
 try{const s=JSON.parse(localStorage.getItem(K));if(s)D=Object.assign(D,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
 const by=(a,id)=>D[a].find(x=>x.id===id),cn=id=>(by('cust',id)||{}).name||'—',pn=id=>(by('proj',id)||{}).name||'—';
@@ -78,13 +79,14 @@ const ist=d=>{const t=tot(d),p=paid(d);return p>=t&&t>0?'Imelipwa':p>0?'Sehemu':
 const nxt=(a,pre)=>pre+'-'+String(Math.max(0,...D[a].map(x=>parseInt(String(x.no).split('-')[1])||0))+1).padStart(3,'0');
 const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
 const projInc=id=>sum(D.inv.filter(i=>i.proj===id),paid),projExp=id=>sum(D.exp.filter(e=>e.proj===id),e=>e.amt);
-const TABS=[['dash','Dashibodi'],['cust','Wateja'],['quote','Quotations'],['inv','Invoices'],['proj','Miradi'],['fin','Fedha']];
+const TABS=[['dash','Dashibodi'],['cust','Wateja'],['lib','Library'],['quote','Quotations'],['inv','Invoices'],['proj','Miradi'],['fin','Fedha']];
 const SP={
  cust:{t:'Mteja',f:()=>[{k:'name',l:'Jina'},{k:'phone',l:'Simu',i:'tel'},{k:'loc',l:'Mahali'},{k:'note',l:'Maelezo',t:'textarea'}]},
  proj:{t:'Mradi',f:()=>[{k:'name',l:'Jina la mradi'},{k:'cust',l:'Mteja',o:opt(D.cust)},{k:'st',l:'Hali',o:['Inaendelea','Imekamilika','Imesimamishwa'].map(x=>[x,x])},{k:'budget',l:'Bajeti (TSh)',t:'number'},{k:'start',l:'Tarehe ya kuanza',t:'date'},{k:'note',l:'Maelezo',t:'textarea'}]},
  exp:{t:'Matumizi',f:()=>[{k:'date',l:'Tarehe',t:'date'},{k:'cat',l:'Aina',o:['Vifaa','Vibarua','Usafiri','Mafuta','Zana','Kodi/Leseni','Nyingine'].map(x=>[x,x])},{k:'amt',l:'Kiasi (TSh)',t:'number'},{k:'proj',l:'Mradi',o:opt(D.proj)},{k:'note',l:'Maelezo'}]}
 };
 const DEF={cust:{},proj:{st:'Inaendelea',start:today()},exp:{date:today(),cat:'Vifaa'}};
+SP.lib={t:'Bidhaa',f:()=>[{k:'type',l:'Aina',o:[['mat','Kifaa'],['lab','Huduma ya ufundi']]},{k:'name',l:'Jina'},{k:'cat',l:'Kundi (mf. Cable, Socket, Wiring)'},{k:'unit',l:'Kipimo (pcs, m, kazi)'},{k:'price',l:'Bei (TSh)',t:'number'}]};DEF.lib={type:'mat',unit:'pcs'};
 function opt(a){return [['','—']].concat(a.map(x=>[x.id,x.name]))}
 function fld(f,v){const id='f_'+f.k;v=v??'';
  if(f.o)return`<select id="${id}">${f.o.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
@@ -106,10 +108,15 @@ function dash(){const inc=sum(D.inv,paid),owed=sum(D.inv,d=>Math.max(0,tot(d)-pa
  +card('Faida kwa mradi',D.proj.map(p=>{const i=projInc(p.id),e=projExp(p.id);return`<div class="li"><div>${esc(p.name)}<small>Mapato ${fmt(i)} · Matumizi ${fmt(e)}</small></div><b class="${i-e<0?'bad':'ok'}">${fmt(i-e)}</b></div>`}).join('')||'<span class="hint">Hakuna miradi.</span>')
  +card('Nakala ya akiba (Backup)',`<p class="hint">Data huhifadhiwa kwenye kivinjari hiki tu. Bonyeza Toa nakala, nakili maandishi na uyahifadhi mahali salama (mf. WhatsApp yako mwenyewe). Ili kurejesha, bandika nakala na bonyeza Rejesha.</p><textarea id="bk" rows="3"></textarea><div class="acts"><button class="s" data-a="bkx">Toa nakala</button><button class="s" data-a="bkr">Rejesha</button></div>`)}
 function custList(){const q=S.q.toLowerCase();return D.cust.filter(c=>(c.name+c.phone+c.loc).toLowerCase().includes(q)).map(c=>{const o=sum(D.inv.filter(i=>i.cust===c.id),d=>Math.max(0,tot(d)-paid(d)));
- return`<div class="li"><div><b>${esc(c.name)}</b><small>${c.phone?`<a style="color:var(--gold2)" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''} ${esc(c.loc)}</small>${o?`<small class="bad">Deni: TSh ${fmt(o)}</small>`:''}</div><div class="acts"><button class="s" data-a="ent:cust:${c.id}">Hariri</button>${delb('cust',c.id)}</div></div>`}).join('')||'<span class="hint">Hakuna wateja.</span>'}
+ return`<div class="li"><div><b>${esc(c.name)}</b><small>${c.phone?`<a style="color:var(--gold2)" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''} ${esc(c.loc)}</small>${o?`<small class="bad">Deni: TSh ${fmt(o)}</small>`:''}</div><div class="acts">${c.phone?`<a class="wb" target="_blank" rel="noopener" href="https://wa.me/${waNo(c.phone)}">WhatsApp</a>`:''}<button class="s" data-a="ent:cust:${c.id}">Hariri</button>${delb('cust',c.id)}</div></div>`}).join('')||'<span class="hint">Hakuna wateja.</span>'}
 function cust(){return card('Wateja',`<div class="acts"><button data-a="ent:cust">+ Mteja mpya</button></div><input id="sq" placeholder="Tafuta..." value="${esc(S.q)}"><div id="cl">${custList()}</div>`)}
 function docs(a){const T=a==='inv'?'Invoices':'Quotations';
  return card(T,`<div class="acts"><button data-a="new:${a}">+ ${a==='inv'?'Invoice':'Quotation'} mpya</button></div>`+[...D[a]].reverse().map(d=>`<div class="li" data-a="open:${a}:${d.id}"><div><b>${esc(d.no)}</b><small>${esc(cn(d.cust))} · ${d.date}</small></div><div class="r">${fmt(tot(d))}<small>${bdg(a==='inv'?ist(d):d.st)}</small></div></div>`).join('')||'<span class="hint">Hakuna bado.</span>')}
+const LT={mat:'Kifaa',lab:'Huduma'},srt=(a,b)=>(a.cat||'').localeCompare(b.cat||'')||a.name.localeCompare(b.name);
+function libList(){const q=S.lq.toLowerCase();return D.lib.filter(i=>(S.la||!i.arch)&&(S.lt==='all'||i.type===S.lt)&&(i.name+i.cat).toLowerCase().includes(q)).sort(srt).map(i=>`<div class="li" style="${i.arch?'opacity:.5':''}"><div><b>${esc(i.name)}</b>${i.arch?' (imefichwa)':''}<small>${LT[i.type]} · ${esc(i.cat)||'—'} · ${esc(i.unit)}</small><small>TSh ${fmt(i.price)}</small></div><div class="acts"><button class="s" data-a="ent:lib:${i.id}">Hariri</button><button class="s" data-a="arch:${i.id}">${i.arch?'Rudisha':'Ficha'}</button></div></div>`).join('')||'<span class="hint">Hakuna bidhaa.</span>'}
+function lib(){return card('Library ya Vifaa na Ufundi',`<div class="acts"><button data-a="ent:lib">+ Bidhaa mpya</button></div><div class="acts">${[['all','Zote'],['mat','Vifaa'],['lab','Huduma']].map(t=>`<button class="${S.lt===t[0]?'':'s'}" data-a="lt:${t[0]}">${t[1]}</button>`).join('')}</div><input id="lq" placeholder="Tafuta..." value="${esc(S.lq)}"><label class="chk" style="margin-top:8px"><input type="checkbox" id="la"${S.la?' checked':''}> Onyesha zilizofichwa</label><div id="ll">${libList()}</div>`)}
+const pickList=q=>{q=(q||'').toLowerCase();return D.lib.filter(i=>!i.arch&&(i.name+i.cat).toLowerCase().includes(q)).sort(srt).map(i=>`<div class="li" data-a="pick:${i.id}"><div><b>${esc(i.name)}</b><small>${LT[i.type]} · ${esc(i.cat)||'—'}</small></div><div class="r">${fmt(i.price)}<small>${esc(i.unit)}</small></div></div>`).join('')||'<span class="hint">Library tupu. Ongeza bidhaa kwenye tab ya Library.</span>'};
+function picker(){const m=$('#md');m.innerHTML=`<div class="mb"><h2>Chagua kutoka Library</h2><input id="pq" placeholder="Tafuta kifaa au huduma..."><div id="pl">${pickList('')}</div><div class="acts"><button id="pd">Maliza</button></div></div>`;m.style.display='flex';$('#pd').onclick=()=>m.style.display='none'}
 function proj(){return card('Miradi',`<div class="acts"><button data-a="ent:proj">+ Mradi mpya</button></div>`+D.proj.map(p=>{const i=projInc(p.id),e=projExp(p.id);return`<div class="li"><div><b>${esc(p.name)}</b> ${bdg(p.st)}<small>${esc(cn(p.cust))} · Bajeti ${fmt(p.budget)} · Tangu ${p.start||'—'}</small><small>Mapato ${fmt(i)} · Matumizi ${fmt(e)} · Faida <span class="${i-e<0?'bad':'ok'}">${fmt(i-e)}</span></small></div><div class="acts"><button class="s" data-a="ent:proj:${p.id}">Hariri</button>${delb('proj',p.id)}</div></div>`}).join('')||'<span class="hint">Hakuna miradi.</span>')}
 function fin(){const m=S.m,f=d=>!m||(d||'').startsWith(m);
  const pays=D.inv.flatMap(i=>(i.pay||[]).map(p=>({...p,no:i.no,c:cn(i.cust)}))).filter(p=>f(p.date)).sort((a,b)=>b.date.localeCompare(a.date));
@@ -126,23 +133,29 @@ function paper(d,a){const c=calc(d),inv=a==='inv',p=paid(d),cu=by('cust',d.cust)
  <div class="note">${esc(d.notes)}</div><div class="sig"><span>Sahihi ya Mteja</span><span>EliasBenja Electrical Co.</span></div></div><div class="pf">☎ 0711 984 460 &nbsp;/&nbsp; 0794 984 460</div>`}
 const ppIn=d=>(d.pay||[]).map((p,i)=>`<div class="li"><div>${p.date}<small>${esc(p.method)}</small></div><div class="acts"><b>${fmt(p.amt)}</b><button class="s" data-a="dp:${i}">✕</button></div></div>`).join('')+`<div class="li"><b>Salio</b><b class="bad">${fmt(tot(d)-paid(d))}</b></div>`;
 function payPanel(d){return card('Malipo',`<div id="pp">${ppIn(d)}</div><div class="acts"><button data-a="pay">+ Rekodi malipo</button></div>`)}
+const waNo=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('0'))n='255'+n.slice(1);return n};
+function waLink(d,a){const c=by('cust',d.cust)||{},inv=a==='inv',t=calc(d),L=d.items.filter(i=>i.d||i.p).map((it,n)=>`${n+1}. ${it.d} - ${it.q} ${it.u} x ${fmt(it.p)} = ${fmt(it.q*it.p)}`).join('\n');
+ const m=`Habari ${c.name||''},\nHii ni ${inv?'INVOICE':'QUOTATION'} ${d.no} kutoka *EliasBenja Electrical Co.*\n\n${L}\n\n`+(d.dc?`Punguzo ${d.dc}%: -${fmt(t.disc)}\n`:'')+(d.vat?`VAT 18%: ${fmt(t.vat)}\n`:'')+`*JUMLA KUU: TSh ${fmt(t.total)}*`+(inv?`\nImelipwa: ${fmt(paid(d))}\n*Salio: TSh ${fmt(t.total-paid(d))}*`:'')+`\n\nSimu: 0711 984 460 / 0794 984 460\nAsante.`;
+ return 'https://wa.me/'+waNo(c.phone)+'?text='+encodeURIComponent(m)}
 function editor(){const a=S.doc.a,d=by(a,S.doc.id),inv=a==='inv';if(!d){S.doc=null;return''}
- return`<div class="np"><div class="acts"><button class="s" data-a="back">← Rudi</button>${inv?'':`<button data-a="conv">Geuza kuwa Invoice</button>`}${delb(a,d.id)}</div>
+ return`<div class="np"><div class="acts"><button class="s" data-a="back">← Rudi</button>${inv?'':`<button data-a="conv">Geuza kuwa Invoice</button>`}<a class="wb" id="wa" target="_blank" rel="noopener" href="${waLink(d,a)}">WhatsApp</a>${delb(a,d.id)}</div>
  ${card('Taarifa',`<div class="g"><div><label>Namba</label><input data-f="no" value="${esc(d.no)}"></div><div><label>Tarehe</label><input type="date" data-f="date" value="${d.date}"></div><div><label>Mteja</label>${sl('cust',D.cust,d.cust)}</div><div><label>Mradi</label>${sl('proj',D.proj,d.proj)}</div><div><label>${inv?'Lipa kabla ya':'Halali hadi'}</label><input type="date" data-f="due" value="${d.due}"></div>${inv?'':`<div><label>Hali</label><select data-f="st">${['Rasimu','Imetumwa','Imekubaliwa','Imekataliwa'].map(s=>`<option${s===d.st?' selected':''}>${s}</option>`).join('')}</select></div>`}</div>${D.cust.length?'':'<p class="hint">Ongeza mteja kwanza kwenye tab ya Wateja.</p>'}`)}
- ${card('Vifaa / Huduma',`<div id="rows">${rows(d)}</div><button class="s" data-a="ai">+ Kipengele</button><div class="g" style="margin-top:10px"><div><label>Punguzo %</label><input type="number" data-f="dc" value="${d.dc}" inputmode="decimal"></div><label class="chk"><input type="checkbox" data-f="vat"${d.vat?' checked':''}> VAT 18%</label></div><label style="margin-top:8px">Maelezo / Masharti</label><textarea data-f="notes" rows="3">${esc(d.notes)}</textarea>`)}
+ ${card('Vifaa / Huduma',`<div id="rows">${rows(d)}</div><div class="acts"><button data-a="pk">+ Kutoka Library</button><button class="s" data-a="ai">+ Kipengele</button></div><p class="hint">Bei ya kila kipengele huhifadhiwa kwenye hati hii. Kubadilisha bei kwenye Library baadaye hakuathiri hati zilizopita.</p><div class="g" style="margin-top:10px"><div><label>Punguzo %</label><input type="number" data-f="dc" value="${d.dc}" inputmode="decimal"></div><label class="chk"><input type="checkbox" data-f="vat"${d.vat?' checked':''}> VAT 18%</label></div><label style="margin-top:8px">Maelezo / Masharti</label><textarea data-f="notes" rows="3">${esc(d.notes)}</textarea>`)}
  ${inv?payPanel(d):''}</div><div class="paper" id="pv">${paper(d,a)}</div><p class="hint np">Kuhifadhi PDF: bonyeza Export → PDF juu ya ukurasa.</p>`}
 const rows=d=>d.items.map((it,i)=>`<div class="row"><input class="d" data-i="${i}" data-k="d" placeholder="Maelezo" value="${esc(it.d)}"><input data-i="${i}" data-k="q" type="number" value="${it.q}" inputmode="decimal" aria-label="Idadi"><input data-i="${i}" data-k="u" value="${esc(it.u)}" aria-label="Kipimo"><input class="p" data-i="${i}" data-k="p" type="number" value="${it.p||''}" placeholder="Bei" inputmode="decimal" aria-label="Bei"><button class="s" data-a="ri:${i}" aria-label="Futa">✕</button></div>`).join('');
 function render(){$('#nav').innerHTML=TABS.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-a="tab:${t[0]}">${t[1]}</button>`).join('');
- $('#app').innerHTML=S.doc?editor():({dash,cust,quote:()=>docs('quote'),inv:()=>docs('inv'),proj,fin})[S.tab]()}
+ $('#app').innerHTML=S.doc?editor():({dash,cust,lib,quote:()=>docs('quote'),inv:()=>docs('inv'),proj,fin})[S.tab]()}
 const cur=()=>S.doc&&by(S.doc.a,S.doc.id);
-function pv(){const d=cur();if(!d)return;$('#pv').innerHTML=paper(d,S.doc.a);if($('#pp'))$('#pp').innerHTML=ppIn(d);save()}
+function pv(){const d=cur();if(!d)return;$('#pv').innerHTML=paper(d,S.doc.a);if($('#pp'))$('#pp').innerHTML=ppIn(d);if($('#wa'))$('#wa').href=waLink(d,S.doc.a);save()}
 document.addEventListener('input',e=>{const t=e.target,d=cur();
  if(t.id==='sq'){S.q=t.value;$('#cl').innerHTML=custList();return}
+ if(t.id==='lq'){S.lq=t.value;$('#ll').innerHTML=libList();return}
+ if(t.id==='pq'){$('#pl').innerHTML=pickList(t.value);return}
  if(!d)return;
  if(t.dataset.f){const f=t.dataset.f;d[f]=t.type==='checkbox'?t.checked:t.type==='number'?(+t.value||0):t.value}
  else if(t.dataset.k){const k=t.dataset.k;d.items[t.dataset.i][k]=(k==='d'||k==='u')?t.value:(+t.value||0)}else return;
  pv()});
-document.addEventListener('change',e=>{if(e.target.id==='mf'){S.m=e.target.value;render()}if(e.target.dataset.f&&e.target.tagName==='SELECT'&&cur())pv()});
+document.addEventListener('change',e=>{if(e.target.id==='mf'){S.m=e.target.value;render()}if(e.target.id==='la'){S.la=e.target.checked;render()}if(e.target.dataset.f&&e.target.tagName==='SELECT'&&cur())pv()});
 function ent(a,id){const sp=SP[a],v=id?by(a,id):{...DEF[a]};modal(sp.t,sp.f(),v,o=>{if(id)Object.assign(v,o);else D[a].push({id:uid(),...o});save();render()})}
 function newDoc(a){const d={id:uid(),no:nxt(a,a==='inv'?'INV':'QT'),date:today(),due:today(a==='inv'?14:30),cust:'',proj:'',items:[{d:'',q:1,u:'pcs',p:0}],dc:0,vat:false,notes:a==='inv'?'Malipo kwa M-Pesa / Benki. Tafadhali taja namba ya invoice.':'Malipo: 70% kabla ya kuanza kazi, 30% baada ya kukamilisha.'};
  if(a==='quote')d.st='Rasimu';else d.pay=[];D[a].push(d);save();S.doc={a,id:d.id};render()}
@@ -154,13 +167,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(x==='back'){S.doc=null;render()}
  else if(x==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Hakika?';return}
   D[y]=D[y].filter(i=>i.id!==z);save();if(S.doc&&S.doc.id===z)S.doc=null;render()}
+ else if(x==='lt'){S.lt=y;render()}
+ else if(x==='arch'){const i=by('lib',y);i.arch=!i.arch;save();render()}
+ else if(x==='pk'&&d)picker()
+ else if(x==='pick'&&d){const i=by('lib',y),l=d.items[d.items.length-1],it={d:i.name,q:1,u:i.unit,p:i.price};if(l&&!l.d&&!l.p)d.items[d.items.length-1]=it;else d.items.push(it);save();$('#rows').innerHTML=rows(d);pv();b.querySelector('small').textContent='✓ Imeongezwa'}
  else if(x==='ai'&&d){d.items.push({d:'',q:1,u:'pcs',p:0});save();$('#rows').innerHTML=rows(d)}
  else if(x==='ri'&&d){d.items.splice(+y,1);if(!d.items.length)d.items.push({d:'',q:1,u:'pcs',p:0});save();$('#rows').innerHTML=rows(d);pv()}
  else if(x==='conv'&&d){const i={...JSON.parse(JSON.stringify(d)),id:uid(),no:nxt('inv','INV'),date:today(),due:today(14),pay:[],from:d.no};delete i.st;d.st='Imekubaliwa';D.inv.push(i);save();S.doc={a:'inv',id:i.id};S.tab='inv';render()}
  else if(x==='pay'&&d)modal('Malipo',[{k:'amt',l:'Kiasi (TSh)',t:'number'},{k:'date',l:'Tarehe',t:'date'},{k:'method',l:'Njia',o:['M-Pesa','Tigo Pesa','Airtel Money','Benki','Cash'].map(s=>[s,s])}],{date:today(),amt:Math.max(0,tot(d)-paid(d)),method:'M-Pesa'},o=>{if(o.amt>0){d.pay.push(o);save();render()}})
  else if(x==='dp'&&d){d.pay.splice(+y,1);save();render()}
  else if(x==='bkx'){$('#bk').value=JSON.stringify(D);$('#bk').select()}
- else if(x==='bkr'){try{const o=JSON.parse($('#bk').value);if(o&&o.cust&&o.inv){D=Object.assign({cust:[],quote:[],inv:[],proj:[],exp:[]},o);save();render()}else $('#bk').value='Nakala si sahihi'}catch(err){$('#bk').value='Nakala si sahihi'}}
+ else if(x==='bkr'){try{const o=JSON.parse($('#bk').value);if(o&&o.cust&&o.inv){D=Object.assign({cust:[],quote:[],inv:[],proj:[],exp:[],lib:[]},o);save();render()}else $('#bk').value='Nakala si sahihi'}catch(err){$('#bk').value='Nakala si sahihi'}}
 });
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
